@@ -1,6 +1,6 @@
 # MedAssist AI
 
-An AI-assisted healthcare platform prototype. Patients can screen for four chronic conditions, check symptoms, upload lab reports for automatic reading, chat with an assistant and book doctors. Doctors and admins get role-based access to the same data.
+An AI-assisted healthcare platform prototype. Patients can screen for four chronic conditions, check symptoms, upload lab reports for automatic reading, chat with an assistant and book doctors. Doctors get their own dashboard, and admins have role-based API access to the same data.
 
 > **Status:** personal portfolio project. It is not a medical device, and its predictions are screening hints, not diagnoses. See [Limitations](#limitations).
 
@@ -14,6 +14,12 @@ An AI-assisted healthcare platform prototype. Patients can screen for four chron
 |---|---|
 | ![Lab report analysis](docs/screenshots/reports.png) | ![Appointments](docs/screenshots/appointments.png) |
 
+| Doctor overview | Doctor: patient reports and notes |
+|---|---|
+| ![Doctor overview](docs/screenshots/doctor-overview.png) | ![Doctor patients](docs/screenshots/doctor-patients.png) |
+
+*Doctor screenshots use seeded demo data.*
+
 ## Features
 
 **Patient web app**
@@ -26,9 +32,14 @@ An AI-assisted healthcare platform prototype. Patients can screen for four chron
 - Chat assistant (rule-based)
 - Appointments: list your bookings, pick a doctor from a dropdown and book a slot
 
+**Doctor web app**
+- Overview: pending requests, upcoming confirmed visits and patient count, with Confirm, Decline and Complete actions
+- Patients: confirming an appointment assigns the patient to the doctor, who can then read that patient's lab reports (with the OCR analysis) and keep private clinical notes
+- Appointments: filter by status and manage requests
+- Profile: name, specialization and experience, shown to patients when they pick a doctor
+
 **Available through the API (no web screen yet)**
 - Prescriptions and in-app notifications
-- Doctor tools: profile, assigned patients, patient notes
 - Admin tools: user management and platform analytics
 
 ## Tech stack
@@ -96,6 +107,22 @@ Open http://localhost:3000. The backend must be running, and `http://localhost:3
 
 New accounts need `is_verified = true` in the database, since email/OTP verification is not implemented yet.
 
+## Running the tests
+
+Tests run against a real PostgreSQL database that is separate from your dev database.
+
+1. Create it once: `CREATE DATABASE medassist_test;`
+2. From `backend/` with the virtual environment active:
+
+```powershell
+$env:TEST_DATABASE_URL="postgresql://USER:PASSWORD@127.0.0.1:5432/medassist_test"   # Linux/macOS: export TEST_DATABASE_URL=...
+pytest
+```
+
+47 tests cover authentication, role-based access control, the doctor workflow (confirming an appointment grants access to a patient's records), appointments, AI predictions, the risk-score formula and the lab-report analyzer. One extra OCR test runs only if Tesseract is installed. The suite refuses to run unless the database name contains `test`, because it clears every table between tests.
+
+Use `127.0.0.1` rather than `localhost` on Windows, which can be much faster.
+
 ## Limitations
 
 - **Not clinically validated.** Models are trained on public datasets and were not reviewed by clinicians. Use results as hints only.
@@ -103,13 +130,13 @@ New accounts need `is_verified = true` in the database, since email/OTP verifica
 - **Chat assistant is rule-based**, not a language model.
 - **OCR uses Tesseract with a fixed list of 12 lab tests.** Production would need table-aware OCR (such as PaddleOCR) for general layouts.
 - **No email/OTP verification, rate limiting or audit logging yet.**
-- **No doctor or admin screens in the web app**, only API endpoints.
-- **No automated test suite yet**, and it has not been deployed.
+- **No admin screen in the web app**, only API endpoints.
+- **Backend tests only.** There are no frontend tests or CI yet, and the app has not been deployed.
 
 ## Roadmap
 
-- Doctor and admin dashboards
-- pytest suite and CI
+- Admin dashboard
+- CI (run the pytest suite on every push) and frontend tests
 - Rate limiting, audit logs and email verification
 - Deployment (frontend on Vercel, backend on Render, database on Neon)
 
